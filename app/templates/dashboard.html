@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+  <h2 style="margin-top:0">Candidates ranked by evidence score</h2>
+  {% if not candidates %}<p class="muted">No candidates yet. <a href="/">Verify a CV</a>.</p>{% else %}
+  <table>
+    <tr><th>#</th><th>Candidate</th><th>Evidence score</th><th>Verified</th><th>Partial</th><th>Flagged</th><th>Submitted</th></tr>
+    {% for c in candidates %}{% set n = c.report.counts %}
+    <tr><td>{{ loop.index }}</td><td><a href="/report/{{ c.id }}">{{ c.name }}</a></td>
+      <td><b>{{ c.overall }}</b>/100<div class="bar"><span style="width:{{ c.overall }}%"></span></div></td>
+      <td><span class="badge Verified">{{ n['Verified'] }}</span></td>
+      <td><span class="badge Partially">{{ n['Partially Supported'] }}</span></td>
+      <td><span class="badge Unsupported">{{ n['Unsupported/Flagged'] }}</span></td>
+      <td class="muted">{{ c.created_at }}</td></tr>
+    {% endfor %}
+  </table>{% endif %}
+</div>
+{% endblock %}

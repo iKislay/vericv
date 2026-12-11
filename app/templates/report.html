@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+  <h2 style="margin-top:0">Evidence report: {{ c.name }}</h2>
+  <p class="muted">Mode: {{ r.mode }} · {{ r.evidence_count }} evidence items
+    ({% for a, n in r.agents.items() %}{{ a }}: {{ n }}{% if not loop.last %}, {% endif %}{% endfor %}) · consent recorded {{ c.consent_at }}</p>
+  <div class="stats">
+    <div class="card stat"><b>{{ r.overall }}/100</b><span class="muted">Overall evidence score</span></div>
+    <div class="card stat"><b style="color:var(--ok)">{{ r.counts['Verified'] }}</b><span class="muted">Verified</span></div>
+    <div class="card stat"><b style="color:var(--mid)">{{ r.counts['Partially Supported'] }}</b><span class="muted">Partially supported</span></div>
+    <div class="card stat"><b style="color:var(--bad)">{{ r.counts['Unsupported/Flagged'] }}</b><span class="muted">Unsupported / flagged</span></div>
+  </div>
+  {% for e in r.errors %}<p class="error">{{ e }}</p>{% endfor %}
+</div>
+<div class="card">
+  <table>
+    <tr><th>Claim</th><th>Type</th><th>Verdict</th><th>Confidence</th><th>Why / proof</th></tr>
+    {% for cl in r.claims %}
+    <tr><td>{{ cl.text }}</td><td class="muted">{{ cl.type }}</td>
+      <td><span class="badge {{ cl.verdict.split()[0].split('/')[0] }}">{{ cl.verdict }}</span></td>
+      <td>{{ (cl.confidence * 100)|round|int }}%<div class="bar"><span style="width:{{ (cl.confidence * 100)|round|int }}%"></span></div></td>
+      <td class="muted">{{ cl.reason }}
+        {% if cl.evidence %}<details><summary>{{ cl.evidence|length }} evidence item(s)</summary>
+          {% for e in cl.evidence %}<div class="ev"><b>{{ e.source }}</b> · {% if e.url %}<a href="{{ e.url }}" target="_blank" rel="noopener">{{ e.title }}</a>{% else %}{{ e.title }}{% endif %}
+            · match {{ e.score }}<br>{{ e.text[:300] }}</div>{% endfor %}
+        </details>{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  <p class="muted">VeriCV supports first-pass screening only. Flagged claims must be reviewed by a person.</p>
+</div>
+{% endblock %}

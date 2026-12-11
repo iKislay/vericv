@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+  <h2 style="margin-top:0">Submit a CV for evidence-based verification</h2>
+  <p class="muted">Each claim in the CV is checked against the candidate's GitHub, work history and public pages.</p>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" action="/verify" enctype="multipart/form-data" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Verifying… (agents running, ~30s)'">
+    <label for="name">Candidate name</label><input type="text" id="name" name="name" required>
+    <label for="cv">CV file <span class="hint">({{ allowed }}, max 5 MB)</span></label><input type="file" id="cv" name="cv" required>
+    <label for="github">GitHub profile <span class="hint">e.g. https://github.com/octocat</span></label><input type="text" id="github" name="github">
+    <label for="urls">Portfolio / personal website links <span class="hint">one per line</span></label><textarea id="urls" name="urls"></textarea>
+    <label for="history">Work history / LinkedIn profile text <span class="hint">paste the Experience section (LinkedIn blocks scraping)</span></label><textarea id="history" name="history"></textarea>
+    <label style="font-weight:400"><input type="checkbox" name="consent" value="true" required>
+      The candidate consents to VeriCV collecting evidence from the links and text provided above.</label>
+    <button type="submit">Verify CV</button>
+  </form>
+</div>
+{% endblock %}
