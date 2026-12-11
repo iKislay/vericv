@@ -8,5 +8,6 @@ pymupdf
 python-docx
 numpy
 sentence-transformers
+# tests only
 pytest
 httpx
