@@ -99,6 +99,6 @@ pytest -q
 
 - First-pass screening only. It does not replace interviews or background checks, and flagged claims need human review.
 - Evidence comes only from sources the candidate provides and consents to.
-- Only the 10 most recently pushed GitHub repos are read (keeps within GitHub's free 60 requests/hour; a free `GITHUB_TOKEN` raises it to 5000).
+- READMEs are read only for the 10 most recently pushed repos; every repo's name, description and language is used (keeps within GitHub's free 60 requests/hour; a free `GITHUB_TOKEN` raises it to 5000).
 - Scanned (image-only) PDFs are not supported (no OCR).
 - Verdict thresholds (0.6 / 0.4) were tuned by hand on the sample data. Accuracy, precision, recall and F1 on a labelled claim set are future work.

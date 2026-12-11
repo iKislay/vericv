@@ -5,7 +5,7 @@ import re
 import requests
 
 API = "https://api.github.com"
-MAX_REPOS = 10  # shortcut: top 10 recently pushed repos keeps us under the 60 req/h anonymous limit
+MAX_READMES = 10  # shortcut: READMEs only for the 10 latest repos (60 req/h anonymous limit); summaries cover all
 
 
 def username(url: str) -> str | None:
@@ -46,11 +46,13 @@ def collect(github_url: str) -> dict:
                                 "url": profile["html_url"] + "?tab=repositories",
                                 "text": "Uses programming languages: " + ", ".join(langs)})
 
-    for r in [r for r in repos if not r.get("fork")][:MAX_REPOS]:
+    for i, r in enumerate(r for r in repos if not r.get("fork")):
         summary = (f"Repository {r['name']}: {r.get('description') or ''}. Language: {r.get('language') or 'n/a'}. "
                    f"Topics: {', '.join(r.get('topics') or [])}. Created {r['created_at'][:10]}, "
                    f"last pushed {r['pushed_at'][:10]}, {r['stargazers_count']} stars.")
         out["evidence"].append({"source": "github", "title": r["name"], "url": r["html_url"], "text": summary})
+        if i >= MAX_READMES:
+            continue
         try:
             readme = _get(f"/repos/{user}/{r['name']}/readme", raw=True)
             readme = re.sub(r"[#*`>\[\]()!_-]+", " ", readme)
