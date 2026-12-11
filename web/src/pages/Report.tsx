@@ -34,7 +34,7 @@ function ClaimRow({ c }: { c: Claim }) {
                 <li key={i} className="rounded-[16px] bg-background p-3 text-xs [corner-shape:squircle]">
                   <div className="mb-1 flex items-center gap-2 font-semibold">
                     <Icon className="size-3.5 text-brand" />
-                    {e.url ? (
+                    {/^https?:\/\//i.test(e.url) ? (
                       <a href={e.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-brand">
                         {e.title} <ExternalLink className="size-3" />
                       </a>
@@ -101,8 +101,8 @@ export default function Report({ id }: { id: string }) {
         </Card>
       </div>
 
-      {r.errors.map((e) => (
-        <div key={e} className="flex items-start gap-3 rounded-[20px] bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-400 [corner-shape:squircle]">
+      {r.errors.map((e, i) => (
+        <div key={i} className="flex items-start gap-3 rounded-[20px] bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-400 [corner-shape:squircle]">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />{e}
         </div>
       ))}
