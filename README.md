@@ -34,7 +34,8 @@ CV (PDF/DOCX/TXT) ──► Claim Extraction Agent ──► atomic claims
 | `app/agents/web.py` | Social & Web Presence Agent |
 | `app/agents/coordinator.py` | Verification Coordinator (semantic matching + confidence scoring) |
 | `app/pipeline.py` | Runs the agents in parallel |
-| `app/main.py`, `app/templates/` | FastAPI backend, upload/consent page, dashboard, evidence report |
+| `app/main.py` | FastAPI JSON API (also serves the built UI) |
+| `web/` | React UI built from [Pixel UI](https://pixelui.dev) components: upload/consent page, recruiter dashboard, evidence report |
 | `app/db.py` | Storage |
 
 ### Zero-cost substitutions (vs. the synopsis)
@@ -45,24 +46,39 @@ CV (PDF/DOCX/TXT) ──► Claim Extraction Agent ──► atomic claims
 | ChromaDB / FAISS | in-memory numpy cosine search | evidence per CV is small (tens of items) |
 | Celery + Redis | `ThreadPoolExecutor` | agents still run in parallel, no extra services |
 | LangChain / LangGraph | plain Python functions per agent | less code to explain |
-| React / Streamlit | FastAPI + Jinja HTML pages | one process, one command |
+| React / Streamlit | React + Vite + Tailwind with free Pixel UI components, built once and served by FastAPI | one process at demo time |
 | Paid Claude / GPT API | any free OpenAI-compatible LLM (OpenRouter `:free` models, Ollama Cloud), **optional** | free; without it the rule-based path still works |
 | LinkedIn scraping | candidate pastes LinkedIn "Experience" text | LinkedIn blocks scraping and forbids it in its terms |
 
 ## Run it
 
-Requires Python 3.10+.
+Requires Python 3.10+ and Node 18+.
 
 ```powershell
+# 1. backend
 python -m venv .venv
 .venv\Scripts\activate
 pip install --extra-index-url https://download.pytorch.org/whl/cpu torch   # CPU-only torch, much smaller
 pip install -r requirements.txt
-copy .env.example .env        # optional: add a free LLM key and/or GitHub token
-uvicorn app.main:app --reload
+copy .env.example .env        # recommended: add a free GITHUB_TOKEN and a free LLM key
+
+# 2. frontend (one-time build)
+cd web
+npm install
+npm run build
+cd ..
+
+# 3. start
+uvicorn app.main:app
 ```
 
 Open http://127.0.0.1:8000. The first verification downloads the Sentence-BERT model (~90 MB) once.
+
+For UI development with hot reload, run `uvicorn app.main:app --reload` and, in `web/`, `npm run dev`
+(then open http://localhost:5173; `/api` is proxied to the backend).
+
+**GitHub token (free, recommended):** without one, GitHub allows 60 requests/hour, about two or three verifications.
+Create a token at github.com/settings/tokens (classic, no scopes ticked) and put it in `.env` as `GITHUB_TOKEN=...`.
 
 ### Free LLM (optional but recommended for the demo)
 
@@ -81,6 +97,7 @@ If the LLM is down or out of quota, VeriCV logs it and falls back to rules autom
 1. Open http://127.0.0.1:8000.
 2. Name: `Alex Demo`. CV: `samples/sample_cv.txt`. GitHub: `https://github.com/octocat`.
 3. Paste `samples/sample_work_history.txt` into the work history box, tick consent, and click **Verify CV**.
+   While the agents run, the globe loader shows; the report opens when they finish.
 4. In the report, look for:
    - `Spoon-Knife` and `Hello-World` projects and the GitHub role **Verified**, with links to the repos;
    - the GitHub role **flagged** for a start-date mismatch (CV says Jan 2021, work history says Mar 2022);
@@ -94,6 +111,10 @@ The sample CV is synthetic. `octocat` is GitHub's public demo account. For a rea
 ```powershell
 pytest -q
 ```
+
+## Credits
+
+UI components from [Pixel UI](https://pixelui.dev) (MIT + Commons Clause, attribution required; credited in the app footer).
 
 ## Limitations
 
