@@ -33,7 +33,11 @@ def collect(github_url: str) -> dict:
         profile = _get(f"/users/{user}")
         repos = _get(f"/users/{user}/repos?per_page=100&sort=pushed")
     except requests.RequestException as e:
-        out["errors"].append(f"GitHub unreachable for '{user}': {e}")
+        if getattr(e.response, "status_code", None) in (403, 429):
+            out["errors"].append("GitHub rate limit reached (60 requests/hour without a token). "
+                                 "Add a free GITHUB_TOKEN to .env for 5000/hour, then verify again.")
+        else:
+            out["errors"].append(f"GitHub unreachable for '{user}': {e}")
         return out
 
     bio = " ".join(filter(None, [profile.get("name"), profile.get("bio"), profile.get("company"), profile.get("blog")]))
