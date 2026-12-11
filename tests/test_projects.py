@@ -43,11 +43,13 @@ def test_deep_github_evidence(monkeypatch):
     assert "forked" not in by_title  # forks are not the candidate's work
     code = by_title["app code"]
     assert "TypeScript 75%" in code and "Next.js" in code and "Tailwind CSS" in code and "FastAPI" in code
-    assert "Celery" in code and "left-pad" in code and "Docker" in code and "GitHub Actions CI/CD (1 workflows)" in code
+    assert "Celery" in code and "left-pad" in code and "Docker" in code and "GitHub Actions" in code
     assert "automated tests" in code and "node_modules" not in code
     assert "2 commits by dev in app from 2025-01-03 to 2025-05-02" in by_title["app commits"]
     assert "add search api" in by_title["app commits"] and "body" not in by_title["app commits"]
     assert "Fix memory leak" in by_title["PR to big/lib"]
+    assert "Uses Next.js: found in the code of 1 of dev's repositories (app)" in by_title["Uses Next.js"]
+    assert "Uses CI/CD" in by_title and "Uses TypeScript" in by_title  # implied by Actions; language share >= 10%
     orgs = by_title["GitHub organisations"]
     assert "acme-labs (acme labs)" in orgs and "fenloHQ (fenlo HQ)" in orgs
     from app.agents.coordinator import keyword_hit

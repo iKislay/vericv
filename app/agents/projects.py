@@ -23,6 +23,8 @@ KNOWN = {
     "opencv-python": "OpenCV", "streamlit": "Streamlit", "pyo3": "PyO3", "tokio": "Tokio", "typescript": "TypeScript",
     "jest": "Jest", "vitest": "Vitest", "pytest": "pytest",
 }
+IMPLIES = {"Mongoose": "MongoDB", "Express.js": "Node.js", "Docker Compose": "Docker", "GitHub Actions": "CI/CD",
+           "Prisma ORM": "SQL", "PostgreSQL": "SQL"}
 MANIFESTS = {"package.json", "requirements.txt", "pyproject.toml", "Cargo.toml", "go.mod"}
 
 
@@ -64,19 +66,19 @@ def dependencies(name: str, text: str) -> set[str]:
 
 def tooling(paths: list[str]) -> list[str]:
     names = [p.rsplit("/", 1)[-1].lower() for p in paths]
-    workflows = sum(p.startswith(".github/workflows/") for p in paths)
     return [label for label, hit in [
         ("Docker", any(n == "dockerfile" or n.endswith(".dockerfile") for n in names)),
         ("Docker Compose", any(n.startswith(("docker-compose", "compose.")) for n in names)),
-        (f"GitHub Actions CI/CD ({workflows} workflows)", workflows > 0),
+        ("GitHub Actions", any(p.startswith(".github/workflows/") for p in paths)),
         ("automated tests", any(re.match(r"(test_.*\.py|.*\.(test|spec)\.[jt]sx?)$", n) for n in names)),
         ("Jupyter notebooks", any(n.endswith(".ipynb") for n in names)),
     ] if hit]
 
 
-def deep_repo(user: str, r: dict) -> list[dict]:
-    """README, code (languages, dependencies, tooling) and the candidate's own commits for one repo."""
-    name, url, out = r["name"], r["html_url"], []
+def deep_repo(user: str, r: dict) -> tuple[list[dict], set[str]]:
+    """README, code (languages, dependencies, tooling) and the candidate's own commits for one repo.
+    Also returns the technologies found in its code."""
+    name, url, out, techs = r["name"], r["html_url"], [], set()
     full = f"/repos/{user}/{name}"
     try:
         readme = re.sub(r"[#*`>\[\]()!_-]+", " ", _get(f"{full}/readme", raw=True))
@@ -96,11 +98,14 @@ def deep_repo(user: str, r: dict) -> list[dict]:
             deps |= dependencies(p.rsplit("/", 1)[-1], _get(f"{full}/contents/{p}", raw=True))
         known = sorted({KNOWN[d] for d in deps if d in KNOWN})
         other = sorted(d for d in deps if d not in KNOWN)[:15]
+        tools = tooling(paths)
         folders = sorted({p.split("/")[0] for p in paths if "/" in p and not p.startswith(".")})[:12]
         out.append({"source": "github", "title": f"{name} code", "url": url, "text": (
             f"Code in repository {name}: languages {lang_text or 'n/a'}. "
             f"Built with {', '.join(known) or 'n/a'}. Other dependencies: {', '.join(other) or 'none'}. "
-            f"Tooling: {', '.join(tooling(paths)) or 'none'}. {len(paths)} files; folders: {', '.join(folders)}.")})
+            f"Tooling: {', '.join(tools) or 'none'}. {len(paths)} files; folders: {', '.join(folders)}.")})
+        techs = {*known, *tools, *(k for k, v in langs.items() if v / total >= 0.1)}
+        techs |= {IMPLIES[t] for t in techs if t in IMPLIES}
     except requests.RequestException:
         pass  # empty repo or API hiccup: keep the other evidence
 
@@ -114,7 +119,7 @@ def deep_repo(user: str, r: dict) -> list[dict]:
                                 f"from {dates[0]} to {dates[-1]}. Recent work: {msgs}."})
     except requests.RequestException:
         pass
-    return out
+    return out, techs
 
 
 def collect(github_url: str) -> dict:
@@ -152,9 +157,17 @@ def collect(github_url: str) -> dict:
 
     # ~6 requests per deep repo: anonymous GitHub allows 60/hour, a free token 5000/hour
     deep = 15 if os.getenv("GITHUB_TOKEN") else 4
+    used_in: dict[str, list[str]] = {}
     with ThreadPoolExecutor(max_workers=8) as pool:
-        for items in pool.map(lambda r: deep_repo(user, r), repos[:deep]):
+        for r, (items, techs) in zip(repos, pool.map(lambda r: deep_repo(user, r), repos[:deep])):
             ev.extend(items)
+            for t in techs:
+                used_in.setdefault(t, []).append(r["name"])
+    # one short item per technology: a focused sentence matches "Skilled in X" far better than a long code summary
+    for tech, names in sorted(used_in.items(), key=lambda x: -len(x[1])):
+        ev.append({"source": "github", "title": f"Uses {tech}", "url": profile["html_url"] + "?tab=repositories",
+                   "text": f"Uses {tech}: found in the code of {len(names)} of {user}'s repositories "
+                           f"({', '.join(names[:6])})."})
 
     try:  # open-source contributions: merged PRs to repositories the candidate does not own
         prs = _get(f"/search/issues?q=author:{user}+type:pr+is:merged+-user:{user}&per_page=20&sort=updated")
