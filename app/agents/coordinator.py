@@ -23,11 +23,19 @@ def keyword_hit(claim: dict, text: str) -> bool:
     # achievements get no boost: an employer name in the evidence says nothing about the achievement itself
     key = {"role": claim["meta"].get("employer"), "skill": claim["meta"].get("name"),
            "project": claim["meta"].get("name")}.get(claim["type"]) or ""
-    return bool(key) and re.search(rf"(?<!\w){re.escape(key.lower())}(?!\w)", text.lower()) is not None
+    # '#'/'+' count as word chars so skill "C" does not match "C#" or "C++"
+    return bool(key) and re.search(rf"(?<![\w#+]){re.escape(key.lower())}(?![\w#+])", text.lower()) is not None
 
 
-def verdict_for(conf: float) -> str:
-    return VERIFIED if conf >= 0.6 else PARTIAL if conf >= 0.4 else FLAGGED
+def verdict_for(score: float) -> str:
+    return VERIFIED if score >= 0.6 else PARTIAL if score >= 0.4 else FLAGGED
+
+
+def calibrate(score: float) -> float:
+    """Raw match score -> displayed confidence. Sentence-BERT similarity between a CV line and a web page
+    rarely passes ~0.75 even for a perfect match, so 0.7+ means certain. Verified (>=0.6) maps to >=85%,
+    Partially Supported (>=0.4) to >=50%."""
+    return float(np.interp(score, [0.2, 0.4, 0.6, 0.7], [0.0, 0.5, 0.85, 1.0]))
 
 
 def judge(claim: dict, evidence: list[dict], sims: np.ndarray, flags: list[str]) -> dict:
@@ -41,13 +49,18 @@ def judge(claim: dict, evidence: list[dict], sims: np.ndarray, flags: list[str])
             s += 0.3  # work agent matched this exact role
         scored.append({**ev, "score": round(min(s, 1.0), 3)})
     top = sorted(scored, key=lambda e: e["score"], reverse=True)[:TOP_K]
-    conf = top[0]["score"] if top else 0.0
-    conf = max(0.0, conf - 0.25 * len(flags))
-    reason = (f"Best match {top[0]['score']:.2f} in '{top[0]['title']}'"
-              + (" (exact keyword match)" if keyword_hit(claim, top[0]["text"]) else "")) if top else "No evidence collected."
+    score = top[0]["score"] if top else 0.0
+    reason = (f"Best match {score:.2f} in '{top[0]['title']}'"
+              + (" (exact keyword match)" if keyword_hit(claim, top[0]["text"]) else "")) if top else "No evidence found."
+    sources = {e["source"] for e in scored if e["score"] >= 0.5}
+    if len(sources) > 1:  # independent sources agreeing is stronger than any single match
+        score += 0.1 * (len(sources) - 1)
+        reason += f"; corroborated by {len(sources)} sources ({', '.join(sorted(sources))})"
+    score = max(0.0, score - 0.25 * len(flags))
     if flags:
         reason += " | " + " ".join(flags)
-    return {**claim, "confidence": round(conf, 2), "verdict": FLAGGED if flags else verdict_for(conf),
+    return {**claim, "match": round(score, 3), "confidence": round(calibrate(score), 2),
+            "verdict": FLAGGED if flags else verdict_for(score),
             "reason": reason, "flags": flags, "evidence": [e for e in top if e["score"] > 0.2]}
 
 
@@ -67,7 +80,7 @@ def llm_refine(results: list[dict]) -> None:
     by_id = {r["id"]: r for r in results}
     for o in out if isinstance(out, list) else []:
         r = by_id.get(o.get("id")) if isinstance(o, dict) else None
-        if r and o.get("verdict") in (VERIFIED, PARTIAL, FLAGGED):
+        if r and not r["flags"] and o.get("verdict") in (VERIFIED, PARTIAL, FLAGGED):
             try:
                 r["confidence"] = round(min(max(float(o.get("confidence", r["confidence"])), 0.0), 1.0), 2)
             except (TypeError, ValueError):

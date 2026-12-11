@@ -17,4 +17,27 @@ def test_flags_and_achievements():
     ev = [{"source": "work", "title": "w", "url": "", "text": "GitHub engineer"}]
     assert judge(role, ev, np.array([0.9]), ["Start date mismatch"])["verdict"] == FLAGGED
     ach = {"id": "c3", "type": "achievement", "text": "Led 40 engineers", "meta": {"employer": "GitHub", "name": ""}}
-    assert judge(ach, ev, np.array([0.3]), [])["confidence"] == 0.3  # no employer keyword boost
+    assert judge(ach, ev, np.array([0.3]), [])["match"] == 0.3  # no employer keyword boost
+
+
+def test_calibration_and_corroboration():
+    import numpy as np
+    from app.agents.coordinator import VERIFIED, calibrate, judge, keyword_hit
+    assert calibrate(0.1) == 0.0 and calibrate(0.4) == 0.5 and calibrate(0.6) == 0.85 and calibrate(0.9) == 1.0
+    claim = {"id": "c1", "type": "project", "text": "Built Fenlo search", "meta": {"name": "Fenlo"}}
+    ev = [{"source": "web", "title": "fenlo.io", "url": "", "text": "Fenlo enterprise search"},
+          {"source": "github", "title": "repo", "url": "", "text": "fenlo backend"}]
+    r = judge(claim, ev, np.array([0.45, 0.35]), [])  # 0.75 and 0.65 after keyword boost, two sources
+    assert r["verdict"] == VERIFIED and r["confidence"] == 1.0 and "corroborated by 2 sources" in r["reason"]
+    assert not keyword_hit({"type": "skill", "meta": {"name": "C"}}, "C# and C++ developer")
+    assert keyword_hit({"type": "skill", "meta": {"name": "C"}}, "systems code in C, Rust")
+
+
+def test_llm_cannot_overrule_flags(monkeypatch):
+    from app import llm
+    from app.agents.coordinator import FLAGGED, llm_refine
+    r = {"id": "c1", "text": "x", "flags": ["Start date mismatch"], "evidence": [], "verdict": FLAGGED,
+         "confidence": 0.3, "reason": "rules"}
+    monkeypatch.setattr(llm, "ask_json", lambda p: [{"id": "c1", "verdict": "Verified", "confidence": 0.99}])
+    llm_refine([r])
+    assert r["verdict"] == FLAGGED
