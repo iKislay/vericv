@@ -16,3 +16,28 @@ def test_sections_and_claims():
     assert roles[1]["meta"]["start"] == "2019-06"
     assert types.count("project") == 3
     assert not any("Example University" in c["text"] for c in claims)  # education skipped
+
+
+def test_real_world_layout():
+    cv = """WORK EXPERIENCE
+Founder & Lead Engineer | Fenlo (fenlo.io) Sep 2025 – Present
+• Built a search platform using FastAPI,
+Celery and PostgreSQL.
+KEY PROJECTS
+Copium – Context proxy [GitHub] Python, Rust
+• Saved 1.4 billion tokens
+across 50,000 sessions.
+TECHNICAL SKILLS
+Languages JavaScript (Expert), TypeScript
+ACHIEVEMENTS & LEADERSHIP
+• 7x Hackathon Winner: top 3
+out of 400 teams."""
+    claims = rule_based(cv)
+    role = next(c for c in claims if c["type"] == "role")
+    assert role["meta"]["employer"] == "Fenlo" and role["meta"]["title"] == "Founder & Lead Engineer"
+    texts = [c["text"] for c in claims]
+    assert "Built a search platform using FastAPI, Celery and PostgreSQL." in texts  # wrapped line joined
+    proj = next(c for c in claims if c["type"] == "project")
+    assert proj["meta"]["name"] == "Copium" and "50,000 sessions" in proj["text"]
+    assert "Skilled in TypeScript" in texts
+    assert any(t.startswith("7x Hackathon Winner") and "400 teams" in t for t in texts)
