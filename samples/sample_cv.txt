@@ -1,0 +1,19 @@
+Alex Demo
+alex.demo@example.com | github.com/octocat
+Summary
+Software developer interested in backend systems. (Synthetic demo CV - not a real person.)
+Skills
+Languages: Python, JavaScript, Ruby
+Tools: Git, Docker, Kubernetes
+Experience
+Software Engineer, GitHub (Jan 2021 - Present)
+- Maintained sample repositories used in Git tutorials
+- Led a team of 40 engineers building a distributed database
+Backend Intern, Acme Corp (Jun 2019 - Dec 2019)
+- Built REST APIs in Python
+Projects
+Spoon-Knife - a demo repository for learning how to fork a project
+Hello-World - my first repository on GitHub
+Quantum Trading Bot - high-frequency trading engine with 300% annual returns
+Education
+B.Tech in Computer Science, Example University (2017 - 2021)
