@@ -10,7 +10,7 @@ SECTION_WORDS = [("skill", "skills"), ("experience", "experience"), ("employment
                  ("education", "other"), ("summary", "other"), ("profile", "other"), ("certification", "other"),
                  ("contact", "other"), ("interest", "other"), ("hobbies", "other")]
 # words that name a skill category rather than a skill, when a CV omits the "Label:" colon
-CATEGORY = re.compile(r"(?:\b(?:languages?|frontend|backend|development|ai|apis|databases|orms|devops|cloud|tools"
+CATEGORY = re.compile(r"(?:\b(?:languages?|frontend|backend|development|ai|apis|databases(?=\s*&)|orms|devops|cloud|tools"
                       r"|methodologies|frameworks|libraries|technologies|other)\b\s*&?\s*)+", re.I)
 BULLET = re.compile(r"^\s*[-•*▪◦·]\s*")
 NAME_SEP = re.compile(r":|\s[-–—]\s|\(")

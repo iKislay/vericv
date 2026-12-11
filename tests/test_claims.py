@@ -63,7 +63,7 @@ def test_dates_before_title_and_labelled_skills():
 
 def test_unlabelled_skill_categories():
     cv = ("TECHNICAL SKILLS\nLanguages JavaScript (Expert), TypeScript\nFrontend Development Next.js, React Native\n"
-          "Databases & ORMs PostgreSQL, Mongoose DevOps &\nCloud Docker, AWS Tools & Methodologies Git, REST APIs\n")
+          "Databases & ORMs PostgreSQL, Mongoose DevOps &\nCloud Docker, AWS Tools & Methodologies Git, REST APIs, Vector Databases\n")
     names = [c["meta"]["name"] for c in rule_based(cv)]
     assert names == ["JavaScript", "TypeScript", "Next.js", "React Native", "PostgreSQL", "Mongoose",
-                     "Docker", "AWS", "Git", "REST"]
+                     "Docker", "AWS", "Git", "REST", "Vector Databases"]
