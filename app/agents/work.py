@@ -1,4 +1,6 @@
 """Work History Agent: matches claimed roles/employers/dates against pasted LinkedIn or work-history text."""
+import re
+
 from app.parsing import find_range
 
 
@@ -28,7 +30,8 @@ def collect(claims: list[dict], history_text: str) -> dict:
         employer = (c["meta"].get("employer") or "").lower()
         if not employer:
             continue
-        hits = [i for i, l in enumerate(lines) if employer in l.lower()]
+        pat = re.compile(rf"(?<![\w#+]){re.escape(employer)}(?![\w#+])")  # "IT" must not match "with"
+        hits = [i for i, l in enumerate(lines) if pat.search(l.lower())]
         if not hits:
             out["flags"].setdefault(c["id"], []).append(f"Employer '{c['meta']['employer']}' not found in work history.")
             continue

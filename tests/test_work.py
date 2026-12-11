@@ -16,3 +16,10 @@ def test_work_history_flags():
     assert any("mismatch" in f for f in out["flags"][gh])  # CV Jan 2021 vs history Mar 2022
     assert acme not in out["flags"]
     assert any(e.get("claim_id") == acme for e in out["evidence"])
+
+
+def test_employer_matches_whole_word():
+    from app.agents.work import collect
+    role = {"id": "c1", "type": "role", "meta": {"employer": "IT", "start": "2020-01", "end": "2021-01"}}
+    out = collect([role], "Consultant\nworked with clients")
+    assert any("not found" in f for f in out["flags"]["c1"])
