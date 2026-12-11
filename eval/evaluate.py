@@ -1,7 +1,8 @@
 """Evaluate VeriCV verdicts against a hand-labelled claim set. Run: python -m eval.evaluate"""
 import json
-import os
 from pathlib import Path
+
+from dotenv import load_dotenv
 
 HERE = Path(__file__).parent
 
@@ -34,8 +35,7 @@ def report(title: str, cases: list[dict], results: list[dict], supported_verdict
 
 
 def main():
-    for k in ("LLM_BASE_URL", "LLM_MODEL"):  # evaluate the offline rule-based scorer only
-        os.environ.pop(k, None)
+    load_dotenv()  # same config as the app: with an LLM in .env the LLM judge is evaluated too
     from app import llm
     from app.agents.coordinator import PARTIAL, VERIFIED, coordinate
 

@@ -112,6 +112,19 @@ The sample CV is synthetic. `octocat` is GitHub's public demo account. For a rea
 pytest -q
 ```
 
+## Evaluation
+
+```powershell
+python -m eval.evaluate      # writes eval/results.md
+```
+
+On 30 synthetic, hand-labelled claims (`eval/labelled_claims.json`), rules-only mode (no LLM) scores
+**accuracy 0.80, precision 0.76, recall 0.87, F1 0.81** when only *Verified* counts as supported.
+Typical errors: a keyword match alone can reach *Verified* ("Expert in TensorFlow" against "plan to learn
+TensorFlow", an inflated job title at the right employer), and inflated numbers come out *Partially Supported*.
+These are the cases the optional LLM judge targets; run the same command with an LLM configured in `.env` to compare.
+The set is small and synthetic, so treat the numbers as a sanity check, not a benchmark.
+
 ## Credits
 
 UI components from [Pixel UI](https://pixelui.dev) (MIT + Commons Clause, attribution required; credited in the app footer).
@@ -122,4 +135,4 @@ UI components from [Pixel UI](https://pixelui.dev) (MIT + Commons Clause, attrib
 - Evidence comes only from sources the candidate provides and consents to.
 - READMEs are read only for the 10 most recently pushed repos; every repo's name, description and language is used (keeps within GitHub's free 60 requests/hour; a free `GITHUB_TOKEN` raises it to 5000).
 - Scanned (image-only) PDFs are not supported (no OCR).
-- Verdict thresholds (0.6 / 0.4) were tuned by hand on the sample data. Accuracy, precision, recall and F1 on a labelled claim set are future work.
+- Verdict thresholds (0.6 / 0.4) were set by hand; see Evaluation for measured accuracy and known error types.
