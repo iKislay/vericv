@@ -8,7 +8,7 @@ export type Report = {
   claims: Claim[]; counts: Record<Verdict, number>; overall: number; errors: string[];
   evidence_count: number; mode: string; agents: Record<string, number>;
 };
-export type Candidate = { id: number; name: string; created_at: string; consent_at: string; overall: number; report: Report };
+export type Candidate = { id: number; name: string; consent_at: string; overall: number; report: Report };
 
 async function json<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => ({}));
