@@ -35,3 +35,25 @@ def test_verify_unexpected_error_is_readable(monkeypatch):
     cv = (Path(__file__).parent.parent / "samples" / "sample_cv.txt").read_bytes()
     r = client.post("/api/verify", data={"name": "A", "consent": "true"}, files={"cv": ("cv.txt", cv)})
     assert r.status_code == 500 and "bad layout" in r.json()["detail"]
+
+
+def test_db_closes_connections_and_url_list_is_capped(monkeypatch, tmp_path):
+    import sqlite3
+    monkeypatch.setattr(main.db, "DB", tmp_path / "t.db")
+    seen, conns, real_conn = {}, [], main.db._conn
+    monkeypatch.setattr(main.db, "_conn", lambda: conns.append(real_conn()) or conns[-1])
+    monkeypatch.setattr(main, "verify", lambda text, gh, urls, hist: seen.update(urls=urls) or
+                        {"overall": 1, "claims": [], "counts": {}, "errors": []})
+    cv = (Path(__file__).parent.parent / "samples" / "sample_cv.txt").read_bytes()
+    urls = "\n".join(f"https://site{i}.dev" for i in range(8))
+    r = client.post("/api/verify", data={"name": "A", "consent": "true", "urls": urls}, files={"cv": ("cv.txt", cv)})
+    assert len(seen["urls"]) == 5
+    assert client.get(f"/api/report/{r.json()['id']}").json()["name"] == "A"  # write was committed
+    client.get("/api/candidates")
+    assert len(conns) == 3
+    for c in conns:
+        try:
+            c.execute("SELECT 1")
+            assert False, "connection left open"
+        except sqlite3.ProgrammingError:
+            pass

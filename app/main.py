@@ -36,7 +36,7 @@ def run_verify(name: str = Form(...), cv: UploadFile = File(...), github: str = 
     if len(text) < 50:
         raise HTTPException(400, "No readable text found in the CV (scanned image PDFs are not supported).")
 
-    url_list = [u.strip() for u in urls.splitlines() if u.strip()]
+    url_list = [u.strip() for u in urls.splitlines() if u.strip()][:5]  # cap outbound fetches per request
     try:
         report = verify(text, github.strip(), url_list, history)
     except Exception as e:  # unexpected bug: keep the traceback in the log, give the UI a readable reason
