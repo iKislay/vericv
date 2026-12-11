@@ -41,3 +41,13 @@ def test_llm_cannot_overrule_flags(monkeypatch):
     monkeypatch.setattr(llm, "ask_json", lambda p: [{"id": "c1", "verdict": "Verified", "confidence": 0.99}])
     llm_refine([r])
     assert r["verdict"] == FLAGGED
+
+
+def test_flagged_confidence_and_generic_suffix():
+    import numpy as np
+    from app.agents.coordinator import FLAGGED, judge, keyword_hit
+    role = {"id": "c1", "type": "role", "text": "Worked at Acme", "meta": {"employer": "Acme"}}
+    ev = [{"source": "work", "title": "w", "url": "", "text": "Acme engineer", "claim_id": "c1"}]
+    r = judge(role, ev, np.array([0.9]), ["Start date mismatch"])
+    assert r["verdict"] == FLAGGED and r["confidence"] <= 0.45
+    assert keyword_hit({"type": "skill", "meta": {"name": "CI/CD Pipelines"}}, "Uses CI/CD: found in 3 repos")

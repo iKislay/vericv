@@ -23,8 +23,10 @@ def keyword_hit(claim: dict, text: str) -> bool:
     # achievements get no boost: an employer name in the evidence says nothing about the achievement itself
     key = {"role": claim["meta"].get("employer"), "skill": claim["meta"].get("name"),
            "project": claim["meta"].get("name")}.get(claim["type"]) or ""
+    # "CI/CD Pipelines" should also match evidence that just says "CI/CD"
+    keys = {key, re.sub(r"\s+(pipelines?|integration|development|framework|library|sdk)$", "", key, flags=re.I)}
     # '#'/'+' count as word chars so skill "C" does not match "C#" or "C++"
-    return bool(key) and re.search(rf"(?<![\w#+]){re.escape(key.lower())}(?![\w#+])", text.lower()) is not None
+    return any(k and re.search(rf"(?<![\w#+]){re.escape(k.lower())}(?![\w#+])", text.lower()) for k in keys)
 
 
 def verdict_for(score: float) -> str:
@@ -59,7 +61,8 @@ def judge(claim: dict, evidence: list[dict], sims: np.ndarray, flags: list[str])
     score = max(0.0, score - 0.25 * len(flags))
     if flags:
         reason += " | " + " ".join(flags)
-    return {**claim, "match": round(score, 3), "confidence": round(calibrate(score), 2),
+    conf = min(calibrate(score), 0.45) if flags else calibrate(score)  # a flagged claim never looks confident
+    return {**claim, "match": round(score, 3), "confidence": round(conf, 2),
             "verdict": FLAGGED if flags else verdict_for(score),
             "reason": reason, "flags": flags, "evidence": [e for e in top if e["score"] > 0.2]}
 
