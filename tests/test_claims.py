@@ -59,3 +59,11 @@ def test_dates_before_title_and_labelled_skills():
     roles = [c["meta"] for c in claims if c["type"] == "role"]
     assert [(r["title"], r["employer"]) for r in roles] == [("Software Engineer", "Google")]
     assert roles[0]["start"] == "2020-01"
+
+
+def test_unlabelled_skill_categories():
+    cv = ("TECHNICAL SKILLS\nLanguages JavaScript (Expert), TypeScript\nFrontend Development Next.js, React Native\n"
+          "Databases & ORMs PostgreSQL, Mongoose DevOps &\nCloud Docker, AWS Tools & Methodologies Git, REST APIs\n")
+    names = [c["meta"]["name"] for c in rule_based(cv)]
+    assert names == ["JavaScript", "TypeScript", "Next.js", "React Native", "PostgreSQL", "Mongoose",
+                     "Docker", "AWS", "Git", "REST"]

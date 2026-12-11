@@ -9,6 +9,9 @@ SECTION_WORDS = [("skill", "skills"), ("experience", "experience"), ("employment
                  ("project", "projects"), ("achievement", "achievements"), ("award", "achievements"),
                  ("education", "other"), ("summary", "other"), ("profile", "other"), ("certification", "other"),
                  ("contact", "other"), ("interest", "other"), ("hobbies", "other")]
+# words that name a skill category rather than a skill, when a CV omits the "Label:" colon
+CATEGORY = re.compile(r"(?:\b(?:languages?|frontend|backend|development|ai|apis|databases|orms|devops|cloud|tools"
+                      r"|methodologies|frameworks|libraries|technologies|other)\b\s*&?\s*)+", re.I)
 BULLET = re.compile(r"^\s*[-•*▪◦·]\s*")
 NAME_SEP = re.compile(r":|\s[-–—]\s|\(")
 
@@ -54,9 +57,12 @@ def rule_based(text: str) -> list[dict]:
     for line in s.get("skills", []):
         for item in re.split(r"[,;|•]", BULLET.sub("", line)):
             item = item.split(":", 1)[-1]  # "Languages: Python" / "Frameworks: React" -> drop the label
-            item = re.sub(r"\(.*?\)", "", item).strip()  # "JavaScript (Expert)" -> "JavaScript"
-            if 1 < len(item) <= 40 and len(item.split()) <= 4:
-                claims.append(_claim("skill", f"Skilled in {item}", name=item))
+            item = re.sub(r"\(.*?\)", "", item)  # "JavaScript (Expert)" -> "JavaScript"
+            # unlabelled categories: "Databases & ORMs PostgreSQL" -> PostgreSQL, "AWS Tools & Methodologies Git" -> AWS, Git
+            for part in CATEGORY.split(item):
+                part = part.strip(" &")
+                if 1 < len(part) <= 40 and len(part.split()) <= 4:
+                    claims.append(_claim("skill", f"Skilled in {part}", name=part))
 
     role, pending = None, None
     for line, bullet in items(s.get("experience", []), lambda l: find_range(l) is not None):
