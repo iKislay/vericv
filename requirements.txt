@@ -1,6 +1,5 @@
 fastapi
 uvicorn
-jinja2
 python-multipart
 python-dotenv
 requests
@@ -10,3 +9,4 @@ python-docx
 numpy
 sentence-transformers
 pytest
+httpx
