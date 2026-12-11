@@ -25,15 +25,21 @@ def extract_text(filename: str, data: bytes) -> str:
 
 MONTHS = {m: i for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
-_DATE = r"(?:[A-Za-z]{3,9}\.?\s+)?\d{4}"
-DATE_RANGE = re.compile(rf"({_DATE})\s*(?:-|–|—|to)\s*({_DATE}|present|current|now)", re.I)
+_DATE = r"\d{1,2}/\d{4}|(?:[A-Za-z]{3,9}\.?\s+)?\d{4}|[A-Za-z]{3,9}\.?\s*['’]\d{2}\b"
+DATE_RANGE = re.compile(rf"((?:{_DATE}))\s*(?:-|–|—|to)\s*((?:{_DATE})|present|current|now)", re.I)
 
 
 def to_ym(text: str) -> str | None:
-    """'Jan 2022' -> '2022-01', '2022' -> '2022-01', 'Present' -> current month."""
+    """'Jan 2022' / '01/2022' / "Jan '22" -> '2022-01', '2022' -> '2022-01', 'Present' -> current month."""
     t = text.strip().lower()
     if t in ("present", "current", "now"):
         return date.today().strftime("%Y-%m")
+    if m := re.match(r"(\d{1,2})/(\d{4})", t):  # "03/2022"
+        return f"{m.group(2)}-{int(m.group(1)):02d}" if 1 <= int(m.group(1)) <= 12 else None
+    if m := re.match(r"([a-z]{3})[a-z]*\.?\s*['’](\d{2})", t):  # "Mar '21"
+        yy = int(m.group(2))
+        year = 2000 + yy if yy <= date.today().year % 100 + 1 else 1900 + yy
+        return f"{year}-{MONTHS.get(m.group(1), 1):02d}"
     m = re.match(r"(?:([a-z]{3})[a-z]*\.?\s+)?(\d{4})", t)
     if not m:
         return None
