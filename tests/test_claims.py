@@ -48,5 +48,14 @@ def test_dates_on_their_own_line():
     claims = rule_based(cv)  # used to crash: empty header left after removing the dates
     roles = [c for c in claims if c["type"] == "role"]
     assert roles[0]["meta"]["title"] == "Software Engineer" and roles[0]["meta"]["employer"] == "Acme Corp"
-    assert roles[1]["meta"]["start"] == "2019-06"  # bare date line after a bullet: role with unknown title
+    assert len(roles) == 1  # trailing bare date line with no title after it: no empty role
     assert any(c["text"] == "Built APIs" for c in claims)
+
+
+def test_dates_before_title_and_labelled_skills():
+    claims = rule_based("SKILLS\nLanguages: Python, Java; Frameworks: React\n"
+                        "EXPERIENCE\nJan 2020 - Present\nSoftware Engineer, Google\n- Built search")
+    assert {"Python", "Java", "React"} <= {c["meta"]["name"] for c in claims if c["type"] == "skill"}
+    roles = [c["meta"] for c in claims if c["type"] == "role"]
+    assert [(r["title"], r["employer"]) for r in roles] == [("Software Engineer", "Google")]
+    assert roles[0]["start"] == "2020-01"

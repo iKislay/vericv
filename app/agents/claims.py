@@ -52,22 +52,29 @@ def rule_based(text: str) -> list[dict]:
     s = split_sections(text)
     claims = []
     for line in s.get("skills", []):
-        line = line.split(":", 1)[-1]  # "Languages: Python, Java" -> "Python, Java"
         for item in re.split(r"[,;|•]", BULLET.sub("", line)):
+            item = item.split(":", 1)[-1]  # "Languages: Python" / "Frameworks: React" -> drop the label
             item = re.sub(r"\(.*?\)", "", item).strip()  # "JavaScript (Expert)" -> "JavaScript"
             if 1 < len(item) <= 40 and len(item.split()) <= 4:
                 claims.append(_claim("skill", f"Skilled in {item}", name=item))
 
-    role = None
+    role, pending = None, None
     for line, bullet in items(s.get("experience", []), lambda l: find_range(l) is not None):
         rng = None if bullet else find_range(line)
+        head = DATE_RANGE.sub("", line).strip(" ,|-–()") if rng else ""
+        if rng and not head and claims and claims[-1]["type"] == "achievement" and not claims[-1]["meta"].get("bullet"):
+            head = claims.pop()["text"]  # dates on their own line: the line above names the role
+        if rng and not head:
+            pending = rng  # dates before the title: the next plain line names the role
+            continue
+        if pending and not rng and not bullet:
+            head, rng, pending = line, pending, None
         if rng:
-            head = DATE_RANGE.sub("", line).strip(" ,|-–()")
-            if not head and claims and claims[-1]["type"] == "achievement" and not claims[-1]["meta"].get("bullet"):
-                head = claims.pop()["text"]  # dates on their own line: the line above names the role
             parts = [p.strip() for p in re.split(r"\s+at\s+|,|\||\s[-–]\s", head, maxsplit=1) if p.strip()]
             title, employer = (parts + ["", ""])[:2]
             employer = re.sub(r"\(.*", "", employer).strip()  # "Fenlo (fenlo.io)" -> "Fenlo"
+            if not (title or employer):
+                continue
             role = {"title": title, "employer": employer, "start": rng[0], "end": rng[1]}
             claims.append(_claim("role", f"Worked as {title} at {employer} from {rng[0]} to {rng[1]}", **role))
         else:
