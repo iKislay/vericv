@@ -63,13 +63,15 @@ def rule_based(text: str) -> list[dict]:
         rng = None if bullet else find_range(line)
         if rng:
             head = DATE_RANGE.sub("", line).strip(" ,|-–()")
+            if not head and claims and claims[-1]["type"] == "achievement" and not claims[-1]["meta"].get("bullet"):
+                head = claims.pop()["text"]  # dates on their own line: the line above names the role
             parts = [p.strip() for p in re.split(r"\s+at\s+|,|\||\s[-–]\s", head, maxsplit=1) if p.strip()]
-            title, employer = (parts + [""])[:2]
+            title, employer = (parts + ["", ""])[:2]
             employer = re.sub(r"\(.*", "", employer).strip()  # "Fenlo (fenlo.io)" -> "Fenlo"
             role = {"title": title, "employer": employer, "start": rng[0], "end": rng[1]}
             claims.append(_claim("role", f"Worked as {title} at {employer} from {rng[0]} to {rng[1]}", **role))
         else:
-            claims.append(_claim("achievement", line, employer=(role or {}).get("employer", "")))
+            claims.append(_claim("achievement", line, employer=(role or {}).get("employer", ""), bullet=bullet))
 
     for line, bullet in items(s.get("projects", []), lambda l: bool(NAME_SEP.search(l))):
         if bullet and claims and claims[-1]["type"] == "project":

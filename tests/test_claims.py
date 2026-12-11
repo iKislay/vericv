@@ -41,3 +41,12 @@ out of 400 teams."""
     assert proj["meta"]["name"] == "Copium" and "50,000 sessions" in proj["text"]
     assert "Skilled in TypeScript" in texts
     assert any(t.startswith("7x Hackathon Winner") and "400 teams" in t for t in texts)
+
+
+def test_dates_on_their_own_line():
+    cv = "Experience\nSoftware Engineer at Acme Corp\nJan 2021 - Present\n- Built APIs\nJun 2019 - Dec 2019\n"
+    claims = rule_based(cv)  # used to crash: empty header left after removing the dates
+    roles = [c for c in claims if c["type"] == "role"]
+    assert roles[0]["meta"]["title"] == "Software Engineer" and roles[0]["meta"]["employer"] == "Acme Corp"
+    assert roles[1]["meta"]["start"] == "2019-06"  # bare date line after a bullet: role with unknown title
+    assert any(c["text"] == "Built APIs" for c in claims)
