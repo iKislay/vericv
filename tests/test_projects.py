@@ -26,7 +26,7 @@ ROUTES = {
     "/search/issues?q=author:dev+type:pr+is:merged+-user:dev&per_page=20&sort=updated": {"items": [
         {"repository_url": "https://api.github.com/repos/big/lib", "html_url": "https://github.com/big/lib/pull/1",
          "closed_at": "2025-03-01T", "title": "Fix memory leak"}]},
-    "/users/dev/orgs": [{"login": "acme-labs"}],
+    "/users/dev/orgs": [{"login": "acme-labs"}, {"login": "fenloHQ"}],
 }
 
 
@@ -48,7 +48,10 @@ def test_deep_github_evidence(monkeypatch):
     assert "2 commits by dev in app from 2025-01-03 to 2025-05-02" in by_title["app commits"]
     assert "add search api" in by_title["app commits"] and "body" not in by_title["app commits"]
     assert "Fix memory leak" in by_title["PR to big/lib"]
-    assert "acme-labs" in by_title["GitHub organisations"]
+    orgs = by_title["GitHub organisations"]
+    assert "acme-labs (acme labs)" in orgs and "fenloHQ (fenlo HQ)" in orgs
+    from app.agents.coordinator import keyword_hit
+    assert keyword_hit({"type": "role", "meta": {"employer": "Fenlo"}}, orgs)
     assert out["errors"] == []
 
 

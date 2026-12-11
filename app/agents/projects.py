@@ -162,7 +162,9 @@ def collect(github_url: str) -> dict:
             repo = p["repository_url"].split("/repos/")[-1]
             ev.append({"source": "github", "title": f"PR to {repo}", "url": p["html_url"],
                        "text": f"Merged pull request by {user} to {repo} ({(p.get('closed_at') or '')[:10]}): {p['title']}"})
-        orgs = [o["login"] for o in _get(f"/users/{user}/orgs")]
+        # "fenloHQ" -> "fenloHQ (fenlo HQ)" so the org matches the employer "Fenlo" as a whole word
+        orgs = [f"{o['login']} ({re.sub(r'(?<=[a-z])(?=[A-Z])|[-_]', ' ', o['login'])})"
+                for o in _get(f"/users/{user}/orgs")]
         if orgs:
             ev.append({"source": "github", "title": "GitHub organisations", "url": profile["html_url"],
                        "text": f"{user} is a public member of GitHub organisations: {', '.join(orgs)}"})
