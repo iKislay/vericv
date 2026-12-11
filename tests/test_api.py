@@ -26,3 +26,12 @@ def test_verify_saves_report(monkeypatch, tmp_path):
     assert client.get(f"/api/report/{cid}").json()["name"] == "Alex"
     assert [c["name"] for c in client.get("/api/candidates").json()] == ["Alex"]
     assert client.get("/api/report/999").status_code == 404
+
+
+def test_verify_unexpected_error_is_readable(monkeypatch):
+    def boom(*a):
+        raise ValueError("bad layout")
+    monkeypatch.setattr(main, "verify", boom)
+    cv = (Path(__file__).parent.parent / "samples" / "sample_cv.txt").read_bytes()
+    r = client.post("/api/verify", data={"name": "A", "consent": "true"}, files={"cv": ("cv.txt", cv)})
+    assert r.status_code == 500 and "bad layout" in r.json()["detail"]

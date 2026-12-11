@@ -1,4 +1,5 @@
 """FastAPI backend: JSON API for the React UI, which it also serves from web/dist after `npm run build`."""
+import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -36,7 +37,11 @@ def run_verify(name: str = Form(...), cv: UploadFile = File(...), github: str = 
         raise HTTPException(400, "No readable text found in the CV (scanned image PDFs are not supported).")
 
     url_list = [u.strip() for u in urls.splitlines() if u.strip()]
-    report = verify(text, github.strip(), url_list, history)
+    try:
+        report = verify(text, github.strip(), url_list, history)
+    except Exception as e:  # unexpected bug: keep the traceback in the log, give the UI a readable reason
+        traceback.print_exc()
+        raise HTTPException(500, f"Verification failed unexpectedly ({type(e).__name__}: {e}). See server log.")
     cid = db.save(name.strip() or "Unnamed", datetime.now(timezone.utc).isoformat(timespec="seconds"), report)
     return {"id": cid}
 
