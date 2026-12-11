@@ -15,8 +15,8 @@ CV (PDF/DOCX/TXT) ──► Claim Extraction Agent ──► atomic claims
          ▼                       ▼                                          ▼
  Project Evidence Agent   Work History Agent                  Social & Web Presence Agent
  (GitHub REST API:        (pasted LinkedIn / work history:    (portfolio pages via
-  repos, languages,        employer match, date mismatch,      requests + BeautifulSoup)
-  topics, READMEs)         timeline sanity)
+  code, dependencies,      employer match, date mismatch,      requests + BeautifulSoup)
+  commits, PRs, orgs)      timeline sanity)
          └───────────────────────┴──────────────┬───────────────────────────┘
                                                 ▼
                           Verification Coordinator
@@ -29,7 +29,7 @@ CV (PDF/DOCX/TXT) ──► Claim Extraction Agent ──► atomic claims
 | File | Module from the report |
 |---|---|
 | `app/agents/claims.py` | Claim Extraction Agent (LLM, or rule-based fallback) |
-| `app/agents/projects.py` | Project Evidence Agent |
+| `app/agents/projects.py` | Project Evidence Agent: repo summaries, READMEs, code languages, dependency manifests, tooling (Docker, CI, tests), the candidate's own commits, merged PRs to other repos, organisations |
 | `app/agents/work.py` | Work History Agent |
 | `app/agents/web.py` | Social & Web Presence Agent |
 | `app/agents/coordinator.py` | Verification Coordinator (semantic matching + confidence scoring) |
@@ -133,6 +133,6 @@ UI components from [Pixel UI](https://pixelui.dev) (MIT + Commons Clause, attrib
 
 - First-pass screening only. It does not replace interviews or background checks, and flagged claims need human review.
 - Evidence comes only from sources the candidate provides and consents to.
-- READMEs are read only for the 10 most recently pushed repos; every repo's name, description and language is used (keeps within GitHub's free 60 requests/hour; a free `GITHUB_TOKEN` raises it to 5000).
+- Every repo's summary is used, but code, dependencies and commits are read for the 15 most recently pushed repos with a free `GITHUB_TOKEN` (4 without one, to stay within GitHub's anonymous 60 requests/hour). Source files themselves are not read, only manifests and the file tree.
 - Scanned (image-only) PDFs are not supported (no OCR).
 - Verdict thresholds (0.6 / 0.4) were set by hand; see Evaluation for measured accuracy and known error types.
